@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Molecule Masala</title>
+<meta name="claude:search" content="Molecule Masala is a chemistry arcade game in Hinglish. The player taps floating atom bubbles to build molecules such as water before time runs out. Colourful, touch-friendly bubble game for learning chemical formulas.">
+<style>
+:root{box-sizing:border-box;--bg:#f2f7ff;--fg:#14213d;--card:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1424;--fg:#eef2ff;--card:#1b2440;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1424;--fg:#eef2ff;--card:#1b2440;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;display:flex;flex-direction:column;text-align:center;overflow:hidden;touch-action:manipulation;user-select:none}
+header{padding:10px}
+#stats{display:flex;justify-content:space-around;font-weight:700}
+#goal{font-size:1.5rem;font-weight:800;margin:8px 0 2px}
+#have{min-height:1.4em}
+#area{position:relative;flex:1;overflow:hidden}
+.atom{position:absolute;width:80px;height:80px;border-radius:50%;border:0;font-size:1.5rem;font-weight:800;color:#fff;box-shadow:inset -6px -8px 0 #0003}
+#panel{position:absolute;inset:0;margin:auto;width:min(90%,360px);height:max-content;background:var(--card);padding:22px;border-radius:20px;box-shadow:0 8px 30px #0004;z-index:2}
+#go{font-size:1.2rem;font-weight:700;padding:12px 30px;border:0;border-radius:30px;background:#ff6b35;color:#fff}
+.bg{position:absolute;pointer-events:none;opacity:.16;font-weight:800;white-space:nowrap;animation:drift ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(25px,-35px) rotate(18deg)}}
+@media(prefers-reduced-motion:reduce){.bg{animation:none}}
+body:not(.play) #stats,body:not(.play) #wins,body:not(.play) #pause{display:none!important}
+body.play #stats{font-size:1.2rem}
+#panel{max-height:100%;overflow:auto}
+#opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
+#msg{white-space:pre-line;text-align:left;line-height:1.5}
+#panel,#sub{position:absolute;inset:0;margin:0;width:100%;height:100%;max-height:100%;overflow:auto;border-radius:0;background:var(--card);padding:16px;z-index:3}
+#opts{justify-content:space-between}
+#menu button{display:block;width:100%;max-width:320px;margin:0 auto 10px;padding:12px;border-radius:14px;border:2px solid #3a86ff;background:none;color:var(--fg);font-size:1.1rem;font-weight:700}
+body:not(.play) #quit{display:none}
+#panel{background:transparent;box-shadow:none}
+body:not(.play) .bg{opacity:.25!important}
+body:not(.play) #area{background-color:#3a86ff1f!important}
+#menu button{background:var(--card)!important}
+#inst,#pt{position:absolute;inset:0;overflow:auto;background:var(--card);padding:16px;z-index:3}
+#b1,#b2{display:block;width:100%;max-width:360px;margin:0 auto 14px;padding:18px;border-radius:14px;border:3px solid #3a86ff;background:var(--card);color:var(--fg);font-size:1.15rem;font-weight:800}
+.nav{padding:10px 26px;border-radius:30px;border:0;background:#3a86ff;color:#fff;font-weight:700;margin-bottom:10px}
+#cp{position:absolute;inset:0;overflow:auto;background:var(--card);padding:16px;z-index:3}
+#b3{display:block;width:100%;max-width:360px;margin:0 auto 14px;padding:18px;border-radius:14px;border:3px solid #3a86ff;background:var(--card);color:var(--fg);font-size:1.15rem;font-weight:800}
+body:not(.play) #hint{display:none}
+#sp{position:absolute;inset:0;overflow:auto;background:var(--card);padding:16px;z-index:3}
+#b4{display:block;width:100%;max-width:360px;margin:0 auto 14px;padding:18px;border-radius:14px;border:3px solid #b8860b;background:var(--card);color:var(--fg);font-size:1.15rem;font-weight:800}
+[data-skin=neon] .atom{box-shadow:0 0 16px 5px #00e5ff}
+[data-skin=glass] .atom{opacity:.75;box-shadow:inset 8px 8px 14px #fff9}
+[data-skin=crystal] .atom{border-radius:18px;box-shadow:inset 10px 10px 0 #fff5}
+[data-skin=gold] .atom{border:5px solid #ffd700}
+body.over #panel>:not(#title):not(#start):not(#home),body.over #df,body.over header,body:not(.over) #home{display:none!important}
+body.over #title{font-size:2.2rem;margin:25vh 0 24px}
+#np{position:absolute;inset:0;overflow:auto;background:var(--card);padding:16px;z-index:3}
+#b5{display:block;width:100%;max-width:360px;margin:0 auto 14px;padding:18px;border-radius:14px;border:3px solid #3a86ff;background:var(--card);color:var(--fg);font-size:1.15rem;font-weight:800}
+</style>
+</head>
+<body>
+<header>
+<div id="stats"><span id="score"></span><span id="time"></span><span id="lives"></span></div>
+<div id="goal">Molecule Masala</div>
+<div id="have"></div>
+<div id="wins" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px"></div>
+<div id="pop" aria-live="polite" style="position:fixed;left:5%;right:5%;top:35%;z-index:5;background:var(--card);padding:16px;border-radius:16px;box-shadow:0 8px 30px #0006;font-weight:700" hidden></div>
+<button id="pause" style="padding:8px 14px;border-radius:20px;border:0;background:#ff6b35;color:#fff;font-weight:700">⏸ Pause</button>
+<select id="snd" aria-label="Sound" style="padding:8px;border-radius:12px;background:var(--card);color:var(--fg)"><option value="sine">🔔 Bell</option><option value="triangle">🎶 Soft</option><option value="square">👾 Retro</option><option value="sawtooth">🎺 Buzz</option><option value="">🔇 Mute</option></select>
+<select id="lang" aria-label="Language" style="margin:6px 6px 0 0;padding:8px;border-radius:12px;background:var(--card);color:var(--fg)"><option value="0">Hinglish</option><option value="1">English</option><option value="2">हिन्दी</option><option value="3">मराठी</option></select>
+<button id="swap" style="margin-top:6px;padding:8px 16px;border-radius:20px;border:2px solid #3a86ff;background:var(--card);color:var(--fg);font-weight:700"></button>
+</header>
+<div id="area">
+<div id="panel">
+<h2 id="title">Atom pakdo, molecule banao!</h2>
+<p id="msg">Upar likhe formula ke atoms tap karo. Oxygen (O₂) zindagi ke liye zaroori hai! Galat atom = 1 oxygen 🔵 gayi. Har sahi molecule par +10 second.</p>
+<button id="go">Khelo</button>
+</div>
+</div>
+<script>
+const M=[["Paani","H₂O",{H:2,O:1},"Hamare body ka lagbhag 60% hissa paani hai."],
+["Oxygen gas","O₂",{O:2},"Saans mein hum yahi use karte hain."],
+["Carbon dioxide","CO₂",{C:1,O:2},"Soda ke bubbles isi ke hote hain."],
+["Namak","NaCl",{Na:1,Cl:1},"Sodium aur chlorine milkar khane wala namak."],
+["Methane","CH₄",{C:1,H:4},"Natural gas ka main hissa."],
+["Ammonia","NH₃",{N:1,H:3},"Fertilizer banane mein kaam aati hai."],
+["Baking soda","NaHCO₃",{Na:1,H:1,C:1,O:3},"Cake ko phulata hai."],
+["Glucose","C₆H₁₂O₆",{C:6,H:12,O:6},"Body ka energy fuel. Boss level!"]];
+const COL={H:"#3a86ff",O:"#e63946",C:"#495057",N:"#7b2cbf",Na:"#f77f00",Cl:"#2a9d4b"};
+const $=id=>document.getElementById(id),area=$("area");
+let score,lives,time,level,got,atoms=[],on=false,spawn=0,last=0;
+function hud(){
+$("lv").textContent=["🟢 Easy","🟡 Medium","🔴 Hard"][diff];
+$("score").textContent="⭐ "+score;$("time").textContent="⏱ "+Math.ceil(time);$("lives").textContent="❤️".repeat(lives);
+}
+function goal(){
+const m=M[I(level)];got={};
+$("goal").textContent=L[lg].make.replace("*",L[lg].n[I(level)]);hinted=false;hintText();show();
+}
+function show(){
+$("have").textContent=Object.entries(M[I(level)][2]).filter(([a])=>hinted||got[a]).map(([a,n])=>a+" "+(got[a]||0)+(hinted?"/"+n:"")).join("   ");
+}
+function add(){
+const need=Object.entries(M[I(level)][2]).filter(([a,n])=>(got[a]||0)<n).map(x=>x[0]);
+const all=Object.keys(COL),list=Math.random()<.65?need:all;
+const a=list[Math.random()*list.length|0],el=document.createElement("button");
+el.className="atom";el.textContent=a;el.style.background=COL[a];
+const o={el,y:area.clientHeight,v:(70+Math.random()*50+level*6)*slow};
+el.style.left=Math.random()*Math.max(0,area.clientWidth-80)+"px";el.style.top=o.y+"px";
+el.onpointerdown=()=>tap(o,a);
+area.appendChild(el);atoms.push(o);
+}
+function drop(o){o.el.remove();atoms=atoms.filter(x=>x!==o)}
+function tap(o,a){
+if(!on||paused)return;drop(o);
+const m=M[I(level)];
+if((got[a]||0)<(m[2][a]||0)){
+got[a]=(got[a]||0)+1;score+=5;show();tone([660]);
+if(Object.entries(m[2]).every(([k,n])=>got[k]===n)){
+score+=20;time+=10;level++;goal();tone([523,659,784,1047]);win();
+$("have").textContent="✅ "+L[lg].n[I(level-1)]+": "+L[lg].f[I(level-1)];
+}
+}else{lives--;tone([220,165]);if(!lives)end()}
+hud();
+}
+function end(){
+on=false;atoms.forEach(o=>o.el.remove());atoms=[];
+ended=true;document.body.classList.remove("play");panel();$("panel").hidden=false;$("panel").scrollTop=0;
+}
+function loop(t){
+if(!on)return;
+if(paused){last=t;requestAnimationFrame(loop);return}
+const d=Math.min((t-last)/1000,.05);last=t;
+time-=d;spawn-=d;
+if(spawn<=0){add();spawn=.5}
+for(const o of [...atoms]){o.y-=o.v*d;o.el.style.top=o.y+"px";if(o.y<-82)drop(o)}
+if(time<=0){time=0;hud();end();return}
+hud();requestAnimationFrame(loop);
+}
+const THEMES=[
+["Atoms",["⚛","H₂O","Fe","CO₂","⌬ Benzene","Au","NaCl","He","⚛","CH₄","Mg","O=C=O","Cu","NH₃","⚛","H–O–H","Ca","C₆H₁₂O₆"]],
+["Science lab",["🧪","⚗️","🔬","🥽","🔥","🧫"]],
+["States of matter",["●●●\n●●●\nSolid","● ●\n ●●●\nLiquid","●    ●\n\n  ●\nGas"]],
+["Element tiles",["1\nH","2\nHe","6\nC","7\nN","8\nO","11\nNa","12\nMg","17\nCl","20\nCa","26\nFe","29\nCu","79\nAu"]],
+["Reactions",["2H₂+O₂→2H₂O","C+O₂→CO₂","Na+Cl→NaCl","N₂+3H₂→2NH₃","Fe+S→FeS","2Mg+O₂→2MgO"]],
+["Acids and bases",["🍋 Acid","🧼 Base","pH 7","HCl","NaOH","💧 Neutral"]],
+["Molecule shapes",["O=O","H–O–H","O=C=O","⌬","N≡N","H–Cl"]],
+["Metals and gems",["💎 C","🥇 Au","🥈 Ag","🔩 Fe","🪙 Cu","🧲 Ni"]],
+["Kitchen chemistry",["🧂 NaCl","🍋 Citric acid","🍬 Sugar","🥛 Calcium","🧁 NaHCO₃","💧 H₂O"]],
+["Space elements",["⭐ H","☀️ He","🪐","🌙","☄️ Fe","✨"]]];
+let th=0;
+function theme(){
+area.querySelectorAll(".bg").forEach(e=>e.remove());
+$("swap").textContent="🎨 "+(th+1)+"/"+THEMES.length+" "+THEMES[th][0];
+area.style.background=th?"hsla("+(th*36)+",80%,50%,.1)":"none";
+const list=THEMES[th][1];
+Array.from({length:18},(_,i)=>list[i%list.length]).forEach((s,i)=>{
+const b=document.createElement("span");b.className="bg";b.textContent=s;b.setAttribute("aria-hidden","true");
+b.style.left=(i%3*33+4+Math.random()*8)+"%";b.style.top=(Math.floor(i/3)*16+2+Math.random()*5)+"%";
+b.style.fontSize=(s==="⚛"?4:1.3+Math.random())+"rem";b.style.color=Object.values(COL)[i%6];
+b.style.animationDuration=(4+Math.random()*5)+"s";
+if(th){b.style.opacity=.22;b.style.whiteSpace="pre";}
+if(th===1)b.style.fontSize="2.8rem";
+if(th===2)b.style.fontSize="1rem";
+if(th===3){b.style.border="2px solid";b.style.borderRadius="8px";b.style.width="3.4rem";b.style.fontSize="1.1rem";}
+area.prepend(b);
+});
+}
+$("swap").onclick=()=>{th=(th+1)%THEMES.length;theme()};
+theme();
+let lg=0,ended=false;
+const L=[
+{t:"Atom pakdo, molecule banao!",i:"Formula ke atoms tap karo. Oxygen (O₂) zindagi ke liye zaroori hai! Galat atom = 1 ❤️ gaya. Sahi molecule = +10 second.",p:"Khelo",a:"Phir se khelo",make:"* banao",o:"Aapne # molecules banaye.",n:M.map(m=>m[0]),f:M.map(m=>m[3])},
+{t:"Catch atoms, build molecules!",i:"Tap the atoms in the formula. Oxygen (O₂) is necessary for life! Wrong atom = lose 1 ❤️. Right molecule = +10 seconds.",p:"Play",a:"Play again",make:"Make *",o:"You made # molecules.",n:["Water","Oxygen gas","Carbon dioxide","Salt","Methane","Ammonia","Baking soda","Glucose"],f:["About 60% of your body is water.","We use it when we breathe.","It makes soda fizzy.","Sodium and chlorine make table salt.","The main part of natural gas.","Used to make fertiliser.","It makes cake rise.","Your body’s energy fuel."]},
+{t:"परमाणु पकड़ो, अणु बनाओ!",i:"सूत्र वाले परमाणु छुओ। ऑक्सीजन (O₂) जीवन के लिए ज़रूरी है! गलत परमाणु = 1 ❤️ कम। सही अणु = +10 सेकंड।",p:"खेलो",a:"फिर से खेलो",make:"* बनाओ",o:"आपने # अणु बनाए।",n:["पानी","ऑक्सीजन गैस","कार्बन डाइऑक्साइड","नमक","मीथेन","अमोनिया","बेकिंग सोडा","ग्लूकोज़"],f:["शरीर का लगभग 60% भाग पानी है।","साँस में हम इसे लेते हैं।","सोडा के बुलबुले इसी के होते हैं।","सोडियम और क्लोरीन से खाने का नमक बनता है।","प्राकृतिक गैस का मुख्य भाग।","खाद बनाने में काम आती है।","केक को फुलाता है।","शरीर का ऊर्जा ईंधन।"]},
+{t:"अणू पकडा, रेणू बनवा!",i:"सूत्रातील अणूंवर टॅप करा. ऑक्सिजन (O₂) जीवनासाठी आवश्यक आहे! चुकीचा अणू = 1 ❤️ कमी. योग्य रेणू = +10 सेकंद.",p:"खेळा",a:"पुन्हा खेळा",make:"* बनवा",o:"तुम्ही # रेणू बनवले.",n:["पाणी","ऑक्सिजन वायू","कार्बन डायऑक्साइड","मीठ","मिथेन","अमोनिया","बेकिंग सोडा","ग्लुकोज"],f:["शरीराचा सुमारे 60% भाग पाणी आहे.","श्वासात आपण तो घेतो.","सोड्यातील बुडबुडे याचेच असतात.","सोडियम आणि क्लोरीनपासून खाण्याचे मीठ बनते.","नैसर्गिक वायूचा मुख्य घटक.","खत बनवण्यासाठी वापरतात.","केक फुगवतो.","शरीराचे ऊर्जा इंधन."]}];
+const H=[
+"KAISE KHELEIN\n1. Upar likha molecule aur formula dekho.\n2. Sirf zaroori atoms tap karo. H₂O = 2 H + 1 O.\n\nRULES\n• 3 ❤️ aur 45 second milte hain.\n• Galat ya extra atom = 1 ❤️ kam.\n• Sahi atom = 5 points.\n• Molecule poora = 20 points, +10 second, ⭐ aur Au.\n• ❤️ ya time khatam = game over.\n\nZAROORI\n⏸ se rukein. ❤️ aur Au tap karke dekhein. Chhoote bubble par koi penalty nahi.",
+"HOW TO PLAY\n1. Read the molecule and formula at the top.\n2. Tap only the atoms you need. H₂O = 2 H + 1 O.\n\nRULES\n• You get 3 ❤️ and 45 seconds.\n• Wrong or extra atom = lose 1 ❤️.\n• Right atom = 5 points.\n• Full molecule = 20 points, +10 seconds, ⭐ and Au.\n• No ❤️ or no time = game over.\n\nIMPORTANT\nUse ⏸ to pause. Tap ❤️ and Au to see messages. Missed bubbles have no penalty.",
+"कैसे खेलें\n1. ऊपर लिखा अणु और सूत्र देखो।\n2. सिर्फ़ ज़रूरी परमाणु छुओ। H₂O = 2 H + 1 O।\n\nनियम\n• 3 ❤️ और 45 सेकंड मिलते हैं।\n• गलत या अतिरिक्त परमाणु = 1 ❤️ कम।\n• सही परमाणु = 5 अंक।\n• पूरा अणु = 20 अंक, +10 सेकंड, ⭐ और Au।\n• ❤️ या समय ख़त्म = खेल ख़त्म।\n\nज़रूरी\n⏸ से रोकें। ❤️ और Au छूकर संदेश देखें। छूटे बुलबुले पर कोई दंड नहीं।",
+"कसे खेळायचे\n1. वर दिलेला रेणू आणि सूत्र पाहा.\n2. फक्त आवश्यक अणूंवर टॅप करा. H₂O = 2 H + 1 O.\n\nनियम\n• 3 ❤️ आणि 45 सेकंद मिळतात.\n• चुकीचा किंवा जादा अणू = 1 ❤️ कमी.\n• योग्य अणू = 5 गुण.\n• पूर्ण रेणू = 20 गुण, +10 सेकंद, ⭐ आणि Au.\n• ❤️ किंवा वेळ संपली = खेळ संपला.\n\nमहत्त्वाचे\n⏸ ने थांबवा. ❤️ आणि Au वर टॅप करून संदेश पाहा. सुटलेल्या बुडबुड्याला दंड नाही."];
+function panel(){
+const l=L[lg];
+$("title").textContent=ended?T[lg][6]+" ⭐ "+score:l.t;
+$("msg").textContent=ended?l.o.replace("#",level):"";
+ui();
+$("ih").textContent=["Instruction","Instructions","निर्देश","सूचना"][lg]||L[lg].w;
+H[lg].split("\n\n").forEach((p,i)=>$("m"+i).textContent="ABC"[i]+". "+p.split("\n")[0]);
+$("go").textContent=ended?l.a:l.p;
+}
+$("lang").onchange=e=>{lg=+e.target.value;panel();if(on)goal2()};
+function goal2(){const k=I(level);$("goal").textContent=L[lg].make.replace("*",L[lg].n[k])}
+let paused=false,ac,popT;
+function tone(notes){
+const type=$("snd").value;if(!type)return;
+try{
+ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+notes.forEach((f,i)=>{
+const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+i*.11;
+o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.001,s+.25);
+o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.26);
+});
+}catch(e){}
+}
+function pop(text){const p=$("pop");p.textContent=text;p.hidden=false;clearTimeout(popT);popT=setTimeout(()=>p.hidden=true,5000)}
+function win(){
+earn(diff+1);const d=document.createElement("span"),b=document.createElement("button");
+d.textContent="⭐";b.textContent="Au";b.setAttribute("aria-label","Gold");
+b.style.cssText="width:30px;height:30px;border-radius:50%;border:2px solid #b8860b;background:#ffd700;color:#4a3500;font-weight:800";
+b.onclick=()=>pop("🥇 Gold (Au)");d.appendChild(b);$("wins").appendChild(d);
+}
+const opts=document.createElement("div");opts.id="opts";
+const bg=document.createElement("select");bg.setAttribute("aria-label","Background");bg.style.cssText=$("snd").style.cssText;
+THEMES.forEach((t,i)=>bg.add(new Option("⚛ "+t[0],i)));bg.onchange=()=>{th=+bg.value;theme()};
+$("swap").hidden=true;opts.append($("lang"),$("snd"),bg);$("panel").prepend(opts);
+const menu=document.createElement("div");menu.id="menu";menu.innerHTML='<h3 id="ih"></h3><button id="m0"></button><button id="m1"></button><button id="m2"></button>';
+$("panel").insertBefore(menu,$("go"));
+const sub=document.createElement("div");sub.id="sub";sub.hidden=true;sub.innerHTML='<p id="st" style="white-space:pre-line;text-align:left;line-height:1.7;font-size:1.1rem"></p><button id="back" style="padding:12px 30px;border-radius:30px;border:0;background:#3a86ff;color:#fff;font-weight:700">⬅ Back</button>';
+$("area").appendChild(sub);
+[0,1,2].forEach(i=>$("m"+i).onclick=()=>{$("st").textContent=H[lg].split("\n\n")[i]+(i?"":"\n💡 Hint = formula");sub.hidden=false});
+$("back").onclick=()=>sub.hidden=true;
+$("pop").onclick=()=>$("pop").hidden=true;
+$("lives").onclick=()=>pop("❤️ Life has a heart, chemistry has an atom, and both have the power to create something extraordinary.");
+$("snd").onchange=()=>tone([523,659,784]);
+$("pause").onclick=()=>{if(!on)return;paused=!paused;ui()};
+const quit=document.createElement("button");quit.id="quit";quit.textContent="⬅ Back";quit.style.cssText="padding:8px 14px;margin-right:6px;border-radius:20px;border:2px solid #e63946;background:var(--card);color:var(--fg);font-weight:700";
+$("pause").before(quit);
+const ask=document.createElement("div");ask.hidden=true;
+ask.innerHTML='<div style="position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:var(--card);padding:20px;border-radius:18px;max-width:340px"><p style="font-weight:700">If you leave before completing the game, you will lose the points you have collected.</p><button id="stay" style="padding:10px 18px;margin:4px;border-radius:20px;border:0;background:#2a9d4b;color:#fff;font-weight:700">Keep playing</button><button id="leave" style="padding:10px 18px;margin:4px;border-radius:20px;border:0;background:#e63946;color:#fff;font-weight:700">Leave game</button></div></div>';
+document.body.appendChild(ask);
+let was=false;
+quit.onclick=()=>{was=paused;paused=true;ask.hidden=false};
+$("stay").onclick=()=>{paused=was;ask.hidden=true};
+$("leave").onclick=()=>{
+on=false;paused=false;ended=false;score=0;atoms.forEach(o=>o.el.remove());atoms=[];
+ask.hidden=true;$("pop").hidden=true;$("wins").textContent="";$("goal").textContent="Molecule Masala";$("have").textContent="";
+document.body.classList.remove("play");panel();$("panel").hidden=false;
+};
+const X=`Bengali|বাংলা|পরমাণু ধরো, অণু বানাও!|খেলো|আবার খেলো|* বানাও|তুমি # অণু বানিয়েছ।|নির্দেশ|কীভাবে খেলবে~সূত্রের পরমাণুগুলো ছোঁও।|নিয়ম~৩টি ❤️, ৪৫ সেকেন্ড। ভুল পরমাণু = ১ ❤️ কম। পুরো অণু = +১০ সেকেন্ড।|গুরুত্বপূর্ণ~মাঝপথে ছাড়লে পয়েন্ট হারাবে।
+Tamil|தமிழ்|அணுக்களைப் பிடி, மூலக்கூறு உருவாக்கு!|விளையாடு|மீண்டும் விளையாடு|* உருவாக்கு|நீ # மூலக்கூறுகள் உருவாக்கினாய்.|வழிமுறைகள்|எப்படி விளையாடுவது~சூத்திரத்தில் உள்ள அணுக்களைத் தொடு.|விதிகள்~3 ❤️, 45 வினாடிகள். தவறான அணு = 1 ❤️ குறையும். முழு மூலக்கூறு = +10 வினாடிகள்.|முக்கியம்~பாதியில் வெளியேறினால் புள்ளிகள் போகும்.
+Telugu|తెలుగు|పరమాణువులు పట్టు, అణువు చేయి!|ఆడు|మళ్ళీ ఆడు|* తయారు చేయి|నువ్వు # అణువులు చేశావు.|సూచనలు|ఎలా ఆడాలి~సూత్రంలోని పరమాణువులను తాకు.|నియమాలు~3 ❤️, 45 సెకన్లు. తప్పు పరమాణువు = 1 ❤️ తగ్గుతుంది. పూర్తి అణువు = +10 సెకన్లు.|ముఖ్యం~మధ్యలో వదిలేస్తే పాయింట్లు పోతాయి.
+Gujarati|ગુજરાતી|પરમાણુ પકડો, અણુ બનાવો!|રમો|ફરી રમો|* બનાવો|તમે # અણુ બનાવ્યા.|સૂચના|કેવી રીતે રમવું~સૂત્રના પરમાણુ પર ટૅપ કરો.|નિયમો~3 ❤️, 45 સેકન્ડ. ખોટો પરમાણુ = 1 ❤️ ઓછું. પૂરો અણુ = +10 સેકન્ડ.|મહત્વનું~અધવચ્ચે છોડશો તો પોઇન્ટ જશે.
+Kannada|ಕನ್ನಡ|ಪರಮಾಣು ಹಿಡಿ, ಅಣು ಮಾಡು!|ಆಡು|ಮತ್ತೆ ಆಡು|* ಮಾಡು|ನೀವು # ಅಣುಗಳನ್ನು ಮಾಡಿದಿರಿ.|ಸೂಚನೆಗಳು|ಆಡುವುದು ಹೇಗೆ~ಸೂತ್ರದಲ್ಲಿರುವ ಪರಮಾಣುಗಳನ್ನು ಮುಟ್ಟಿ.|ನಿಯಮಗಳು~3 ❤️, 45 ಸೆಕೆಂಡ್. ತಪ್ಪು ಪರಮಾಣು = 1 ❤️ ಕಡಿಮೆ. ಪೂರ್ಣ ಅಣು = +10 ಸೆಕೆಂಡ್.|ಮುಖ್ಯ~ಅರ್ಧಕ್ಕೆ ಬಿಟ್ಟರೆ ಅಂಕಗಳು ಹೋಗುತ್ತವೆ.
+Malayalam|മലയാളം|ആറ്റങ്ങൾ പിടിക്കൂ, തന്മാത്ര ഉണ്ടാക്കൂ!|കളിക്കൂ|വീണ്ടും കളിക്കൂ|* ഉണ്ടാക്കൂ|നിങ്ങൾ # തന്മാത്രകൾ ഉണ്ടാക്കി.|നിർദ്ദേശങ്ങൾ|എങ്ങനെ കളിക്കാം~സൂത്രത്തിലെ ആറ്റങ്ങളിൽ തൊടൂ.|നിയമങ്ങൾ~3 ❤️, 45 സെക്കൻഡ്. തെറ്റായ ആറ്റം = 1 ❤️ കുറയും. പൂർണ്ണ തന്മാത്ര = +10 സെക്കൻഡ്.|പ്രധാനം~പാതിയിൽ നിർത്തിയാൽ പോയിന്റ് നഷ്ടമാകും.
+Punjabi|ਪੰਜਾਬੀ|ਪਰਮਾਣੂ ਫੜੋ, ਅਣੂ ਬਣਾਓ!|ਖੇਡੋ|ਫਿਰ ਖੇਡੋ|* ਬਣਾਓ|ਤੁਸੀਂ # ਅਣੂ ਬਣਾਏ।|ਹਦਾਇਤਾਂ|ਕਿਵੇਂ ਖੇਡੀਏ~ਸੂਤਰ ਵਾਲੇ ਪਰਮਾਣੂ ਛੂਹੋ।|ਨਿਯਮ~3 ❤️, 45 ਸਕਿੰਟ। ਗਲਤ ਪਰਮਾਣੂ = 1 ❤️ ਘੱਟ। ਪੂਰਾ ਅਣੂ = +10 ਸਕਿੰਟ।|ਜ਼ਰੂਰੀ~ਵਿਚਾਲੇ ਛੱਡਣ 'ਤੇ ਅੰਕ ਚਲੇ ਜਾਣਗੇ।
+Urdu|اردو|ایٹم پکڑو، مالیکیول بناؤ!|کھیلیں|دوبارہ کھیلیں|* بناؤ|آپ نے # مالیکیول بنائے۔|ہدایات|کیسے کھیلیں~فارمولے والے ایٹم چھوئیں۔|قواعد~3 ❤️، 45 سیکنڈ۔ غلط ایٹم = 1 ❤️ کم۔ مکمل مالیکیول = +10 سیکنڈ۔|اہم~بیچ میں چھوڑنے پر پوائنٹس ختم ہو جائیں گے۔
+Spanish|Español|¡Atrapa átomos y crea moléculas!|Jugar|Jugar otra vez|Crea: *|Creaste # moléculas.|Instrucciones|Cómo jugar~Toca los átomos de la fórmula.|Reglas~3 ❤️ y 45 segundos. Átomo equivocado = 1 ❤️ menos. Molécula completa = +10 segundos.|Importante~Si sales antes, pierdes tus puntos.
+French|Français|Attrape les atomes, crée des molécules !|Jouer|Rejouer|Crée : *|Tu as créé # molécules.|Instructions|Comment jouer~Touche les atomes de la formule.|Règles~3 ❤️ et 45 secondes. Mauvais atome = 1 ❤️ en moins. Molécule complète = +10 secondes.|Important~Si tu quittes avant la fin, tu perds tes points.
+Arabic|العربية|التقط الذرات وكوّن الجزيئات!|العب|العب مجددًا|كوّن: *|كوّنت # من الجزيئات.|التعليمات|طريقة اللعب~المس ذرات الصيغة.|القواعد~3 ❤️ و45 ثانية. الذرة الخطأ = خسارة ❤️. الجزيء الكامل = +10 ثوانٍ.|مهم~إذا غادرت قبل النهاية تخسر نقاطك.
+Chinese|中文|抓原子，造分子！|开始|再玩一次|合成：*|你合成了 # 个分子。|说明|玩法~点击化学式中的原子。|规则~3 个 ❤️，45 秒。点错原子扣 1 个 ❤️。完成分子加 10 秒。|重要~中途退出会失去分数。
+Russian|Русский|Лови атомы, собирай молекулы!|Играть|Играть снова|Собери: *|Ты собрал молекул: #.|Инструкция|Как играть~Нажимай на атомы из формулы.|Правила~3 ❤️ и 45 секунд. Неверный атом = минус ❤️. Готовая молекула = +10 секунд.|Важно~Если выйти раньше, очки пропадут.
+Portuguese|Português|Pegue átomos, monte moléculas!|Jogar|Jogar de novo|Monte: *|Você montou # moléculas.|Instruções|Como jogar~Toque nos átomos da fórmula.|Regras~3 ❤️ e 45 segundos. Átomo errado = menos 1 ❤️. Molécula completa = +10 segundos.|Importante~Se sair antes, perde os pontos.
+German|Deutsch|Fang Atome, bau Moleküle!|Spielen|Nochmal spielen|Baue: *|Du hast # Moleküle gebaut.|Anleitung|So geht’s~Tippe auf die Atome der Formel.|Regeln~3 ❤️ und 45 Sekunden. Falsches Atom = 1 ❤️ weg. Fertiges Molekül = +10 Sekunden.|Wichtig~Wer vorher aufhört, verliert seine Punkte.
+Japanese|日本語|原子をつかんで分子を作ろう！|プレイ|もう一度|作ろう：*|分子を # 個作りました。|説明|遊び方~化学式の原子をタップ。|ルール~❤️3つ、45秒。間違えると❤️が1つ減る。分子完成で+10秒。|大事~途中でやめるとポイントは消えます。`;
+const names=[["Hinglish","Hinglish"],["English","English"],["Hindi","हिन्दी"],["Marathi","मराठी"]];
+X.split("\n").forEach(r=>{
+const [en,nat,t,p,a,make,o,w,...h]=r.split("|");
+names.push([en,nat]);L.push({t,p,a,make,o,w,n:L[1].n,f:L[1].f});H.push(h.map(x=>x.replace("~","\n")).join("\n\n"));
+});
+const box=document.createElement("div");box.style.width="100%";
+const q=document.createElement("input"),res=document.createElement("div");
+q.type="search";q.placeholder="🔍 🌐";q.setAttribute("aria-label","Search language");
+q.style.cssText="width:100%;padding:12px;border-radius:14px;border:2px solid #3a86ff;background:var(--card);color:var(--fg);font-size:1rem";
+res.style.cssText="max-height:180px;overflow:auto";
+function find(){
+res.textContent="";const s=q.value.trim().toLowerCase();
+names.forEach(([en,nat],i)=>{
+if(!(en+" "+nat).toLowerCase().includes(s))return;
+const b=document.createElement("button");b.textContent=en===nat?en:nat+" ("+en+")";
+b.style.cssText="display:block;width:100%;padding:10px;border:0;border-bottom:1px solid #8884;background:var(--card);color:var(--fg)";
+b.onclick=()=>{lg=i;q.value=b.textContent;res.textContent="";panel()};
+res.appendChild(b);
+});
+if(!res.children.length)res.textContent="—";
+}
+q.oninput=find;q.onfocus=()=>{q.select();q.value="";find()};
+box.append(q,res);$("lang").hidden=true;$("opts").prepend(box);
+["title","msg","st","menu"].forEach(id=>$(id).dir="auto");$("st").style.textAlign="start";
+const T=`Wapas|Game poora hone se pehle chhodoge to points chale jayenge.|Khelte raho|Game chhodo|Roko|Chalu|Game khatam!
+Back|If you leave before completing the game, you will lose your points.|Keep playing|Leave game|Pause|Start|Game over!
+वापस|खेल पूरा होने से पहले छोड़ोगे तो अंक चले जाएँगे।|खेलते रहो|खेल छोड़ो|रोकें|चालू|खेल ख़त्म!
+मागे|खेळ पूर्ण होण्याआधी सोडलात तर गुण जातील.|खेळत राहा|खेळ सोडा|थांबा|सुरू|खेळ संपला!
+পিছনে|শেষ হওয়ার আগে ছাড়লে পয়েন্ট হারাবে।|খেলতে থাকো|ছেড়ে দাও|থামাও|চালু|খেলা শেষ!|জল,অক্সিজেন,কার্বন ডাইঅক্সাইড,লবণ,মিথেন,অ্যামোনিয়া,বেকিং সোডা,গ্লুকোজ
+பின்|முடிப்பதற்கு முன் வெளியேறினால் புள்ளிகள் போகும்.|தொடர்|வெளியேறு|நிறுத்து|தொடங்கு|ஆட்டம் முடிந்தது!|நீர்,ஆக்சிஜன்,கார்பன் டைஆக்சைடு,உப்பு,மீத்தேன்,அம்மோனியா,சமையல் சோடா,குளுக்கோஸ்
+వెనక్కి|పూర్తి కాకముందే వదిలేస్తే పాయింట్లు పోతాయి.|ఆడుతూ ఉండు|వదిలేయి|ఆపు|ప్రారంభం|ఆట ముగిసింది!|నీరు,ఆక్సిజన్,కార్బన్ డయాక్సైడ్,ఉప్పు,మీథేన్,అమ్మోనియా,బేకింగ్ సోడా,గ్లూకోజ్
+પાછા|પૂરી થાય તે પહેલાં છોડશો તો પોઇન્ટ જશે.|રમતા રહો|છોડો|અટકાવો|ચાલુ|રમત પૂરી!|પાણી,ઓક્સિજન,કાર્બન ડાયોક્સાઇડ,મીઠું,મિથેન,એમોનિયા,બેકિંગ સોડા,ગ્લુકોઝ
+ಹಿಂದೆ|ಮುಗಿಯುವ ಮೊದಲೇ ಬಿಟ್ಟರೆ ಅಂಕಗಳು ಹೋಗುತ್ತವೆ.|ಆಡುತ್ತಿರಿ|ಬಿಡಿ|ನಿಲ್ಲಿಸಿ|ಪ್ರಾರಂಭ|ಆಟ ಮುಗಿಯಿತು!|ನೀರು,ಆಮ್ಲಜನಕ,ಇಂಗಾಲದ ಡೈಆಕ್ಸೈಡ್,ಉಪ್ಪು,ಮೀಥೇನ್,ಅಮೋನಿಯಾ,ಅಡಿಗೆ ಸೋಡಾ,ಗ್ಲೂಕೋಸ್
+പിന്നോട്ട്|പൂർത്തിയാകും മുമ്പ് വിട്ടാൽ പോയിന്റ് നഷ്ടമാകും.|തുടരൂ|വിടുക|നിർത്തൂ|തുടങ്ങൂ|കളി കഴിഞ്ഞു!|ജലം,ഓക്സിജൻ,കാർബൺ ഡയോക്സൈഡ്,ഉപ്പ്,മീഥേൻ,അമോണിയ,അപ്പക്കാരം,ഗ്ലൂക്കോസ്
+ਪਿੱਛੇ|ਪੂਰਾ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਛੱਡਿਆ ਤਾਂ ਅੰਕ ਚਲੇ ਜਾਣਗੇ।|ਖੇਡਦੇ ਰਹੋ|ਛੱਡੋ|ਰੋਕੋ|ਚਾਲੂ|ਖੇਡ ਖ਼ਤਮ!|ਪਾਣੀ,ਆਕਸੀਜਨ,ਕਾਰਬਨ ਡਾਇਆਕਸਾਈਡ,ਲੂਣ,ਮੀਥੇਨ,ਅਮੋਨੀਆ,ਮਿੱਠਾ ਸੋਡਾ,ਗਲੂਕੋਜ਼
+واپس|مکمل ہونے سے پہلے چھوڑا تو پوائنٹس ختم ہو جائیں گے۔|کھیلتے رہیں|چھوڑیں|روکیں|شروع|کھیل ختم!|پانی,آکسیجن,کاربن ڈائی آکسائڈ,نمک,میتھین,امونیا,بیکنگ سوڈا,گلوکوز
+Atrás|Si sales antes de terminar, perderás tus puntos.|Seguir|Salir|Pausa|Seguir|¡Fin del juego!|Agua,Oxígeno,Dióxido de carbono,Sal,Metano,Amoníaco,Bicarbonato,Glucosa
+Retour|Si tu quittes avant la fin, tu perds tes points.|Continuer|Quitter|Pause|Reprendre|Partie terminée !|Eau,Oxygène,Dioxyde de carbone,Sel,Méthane,Ammoniac,Bicarbonate,Glucose
+رجوع|إذا غادرت قبل النهاية تخسر نقاطك.|واصل|غادر|إيقاف|ابدأ|انتهت اللعبة!|ماء,أكسجين,ثاني أكسيد الكربون,ملح,ميثان,أمونيا,صودا الخبز,غلوكوز
+返回|中途退出会失去分数。|继续玩|退出|暂停|继续|游戏结束！|水,氧气,二氧化碳,盐,甲烷,氨,小苏打,葡萄糖
+Назад|Если выйти раньше, очки пропадут.|Играть дальше|Выйти|Пауза|Старт|Игра окончена!|Вода,Кислород,Углекислый газ,Соль,Метан,Аммиак,Сода,Глюкоза
+Voltar|Se sair antes de terminar, perde os pontos.|Continuar|Sair|Pausar|Retomar|Fim de jogo!|Água,Oxigênio,Dióxido de carbono,Sal,Metano,Amônia,Bicarbonato,Glicose
+Zurück|Wer vorher aufhört, verliert seine Punkte.|Weiterspielen|Verlassen|Pause|Start|Spiel vorbei!|Wasser,Sauerstoff,Kohlendioxid,Salz,Methan,Ammoniak,Natron,Glukose
+戻る|途中でやめるとポイントは消えます。|続ける|やめる|一時停止|再開|ゲーム終了！|水,酸素,二酸化炭素,塩,メタン,アンモニア,重曹,ブドウ糖`.split("\n").map(r=>r.split("|"));
+T.forEach((r,i)=>{if(r[7]){L[i].n=r[7].split(",");L[i].f=M.map(m=>m[1])}});
+function ui(){
+const r=T[lg];quit.textContent="⬅ "+r[0];$("back").textContent="⬅ "+r[0];
+ask.querySelector("p").textContent=r[1];$("stay").textContent=r[2];$("leave").textContent=r[3];
+$("pause").textContent=paused?"▶ "+r[5]:"⏸ "+r[4];ask.dir="auto";
+document.body.classList.toggle("over",ended);
+if(ended)$("panel").insertBefore($("start"),$("b1"));else inst.appendChild($("start"));$("m3").textContent="D. "+LT[lg][0];
+$("b1").textContent="1. "+L[lg].t;$("b2").textContent="2. "+PT[lg];$("ib").textContent=$("pb").textContent="⬅ "+r[0];$("title").hidden=!ended;
+}
+["🔔 1","🎶 2","👾 3","🎺 4","🔇"].forEach((s,i)=>$("snd").options[i].text=s);
+[..."⚛🧪🧊🧩🧮🍋🔗💎🧂🪐"].forEach((s,i)=>bg.options[i].text=s+" "+(i+1));
+const LT=`Language|Players apni pasand ki language chun sakte hain. Upar 🔍 box mein search karein.
+Language|Players can change the language as they like. Search in the 🔍 box at the top.
+भाषा|खिलाड़ी अपनी पसंद से भाषा बदल सकते हैं। ऊपर 🔍 में खोजें।
+भाषा|खेळाडू आपल्या आवडीनुसार भाषा बदलू शकतात. वर 🔍 मध्ये शोधा.
+ভাষা|খেলোয়াড়রা নিজেদের পছন্দমতো ভাষা বদলাতে পারে। উপরে 🔍 দিয়ে খোঁজো।
+மொழி|விளையாடுபவர்கள் விரும்பிய மொழியை மாற்றலாம். மேலே 🔍 இல் தேடுங்கள்.
+భాష|ఆటగాళ్లు నచ్చిన భాషకు మార్చుకోవచ్చు. పైన 🔍 లో వెతకండి.
+ભાષા|ખેલાડીઓ પસંદની ભાષા બદલી શકે છે. ઉપર 🔍 માં શોધો.
+ಭಾಷೆ|ಆಟಗಾರರು ಬೇಕಾದ ಭಾಷೆಗೆ ಬದಲಿಸಬಹುದು. ಮೇಲಿನ 🔍 ನಲ್ಲಿ ಹುಡುಕಿ.
+ഭാഷ|കളിക്കാർക്ക് ഇഷ്ടമുള്ള ഭാഷയിലേക്ക് മാറാം. മുകളിലെ 🔍 യിൽ തിരയൂ.
+ਭਾਸ਼ਾ|ਖਿਡਾਰੀ ਆਪਣੀ ਪਸੰਦ ਦੀ ਭਾਸ਼ਾ ਬਦਲ ਸਕਦੇ ਹਨ। ਉੱਪਰ 🔍 ਵਿੱਚ ਖੋਜੋ।
+زبان|کھلاڑی اپنی پسند کی زبان بدل سکتے ہیں۔ اوپر 🔍 میں تلاش کریں۔
+Idioma|Puedes cambiar el idioma como quieras. Busca arriba en 🔍.
+Langue|Tu peux changer de langue comme tu veux. Cherche en haut dans 🔍.
+اللغة|يمكن للاعبين تغيير اللغة كما يريدون. ابحث أعلاه في 🔍.
+语言|玩家可以随意切换语言。在上方 🔍 中搜索。
+Язык|Язык можно менять по желанию. Ищи вверху в 🔍.
+Idioma|Você pode mudar o idioma quando quiser. Busque acima em 🔍.
+Sprache|Du kannst die Sprache frei wählen. Suche oben bei 🔍.
+言語|好きな言語に変えられます。上の 🔍 で検索。`.split("\n").map(r=>r.split("|"));
+menu.insertAdjacentHTML("beforeend",'<button id="m3"></button>');
+$("m3").onclick=()=>{$("st").textContent=LT[lg].join("\n");sub.hidden=false};
+const PT="Periodic table|Periodic table|आवर्त सारणी|आवर्त सारणी|পর্যায় সারণি|தனிம அட்டவணை|ఆవర్తన పట్టిక|આવર્ત કોષ્ટક|ಆವರ್ತಕ ಕೋಷ್ಟಕ|ആവർത്തനപ്പട്ടിക|ਆਵਰਤ ਸਾਰਣੀ|دوری جدول|Tabla periódica|Tableau périodique|الجدول الدوري|元素周期表|Таблица Менделеева|Tabela periódica|Periodensystem|周期表".split("|");
+const E=`H Hydrogen 1.008 rocket fuel;He Helium 4.003 balloons;Li Lithium 6.94 phone batteries;Be Beryllium 9.012 aerospace parts;B Boron 10.81 heat-proof glass;C Carbon 12.01 basis of life;N Nitrogen 14.01 fertilisers;O Oxygen 16.00 breathing;F Fluorine 19.00 toothpaste compounds;Ne Neon 20.18 glowing signs;Na Sodium 22.99 part of table salt;Mg Magnesium 24.31 light alloys;Al Aluminium 26.98 cans and foil;Si Silicon 28.09 computer chips;P Phosphorus 30.97 matches and fertiliser;S Sulfur 32.06 sulfuric acid;Cl Chlorine 35.45 cleaning water;Ar Argon 39.95 filling bulbs;K Potassium 39.10 fertiliser;Ca Calcium 40.08 bones and teeth;Sc Scandium 44.96 sports equipment alloys;Ti Titanium 47.87 implants and aircraft;V Vanadium 50.94 strong steel;Cr Chromium 52.00 shiny plating;Mn Manganese 54.94 steel making;Fe Iron 55.85 steel and blood;Co Cobalt 58.93 batteries and blue colour;Ni Nickel 58.69 coins;Cu Copper 63.55 electric wires;Zn Zinc 65.38 rust protection;Ga Gallium 69.72 LEDs;Ge Germanium 72.63 electronics;As Arsenic 74.92 semiconductors (toxic);Se Selenium 78.97 glass making;Br Bromine 79.90 flame retardants;Kr Krypton 83.80 special lamps;Rb Rubidium 85.47 atomic clocks;Sr Strontium 87.62 red fireworks;Y Yttrium 88.91 LEDs;Zr Zirconium 91.22 nuclear reactors;Nb Niobium 92.91 superconducting magnets;Mo Molybdenum 95.95 hard steel;Tc Technetium 98 medical scans;Ru Ruthenium 101.1 electrical contacts;Rh Rhodium 102.9 car exhaust cleaners;Pd Palladium 106.4 catalysts;Ag Silver 107.9 jewellery;Cd Cadmium 112.4 batteries (toxic);In Indium 114.8 touchscreens;Sn Tin 118.7 solder;Sb Antimony 121.8 flame retardants;Te Tellurium 127.6 solar panels;I Iodine 126.9 antiseptic and thyroid;Xe Xenon 131.3 bright lamps;Cs Caesium 132.9 atomic clocks;Ba Barium 137.3 stomach X-rays (as sulfate);La Lanthanum 138.9 camera lenses;Ce Cerium 140.1 lighter flints;Pr Praseodymium 140.9 strong magnets;Nd Neodymium 144.2 powerful magnets;Pm Promethium 145 nuclear batteries;Sm Samarium 150.4 magnets;Eu Europium 152.0 red colour in screens;Gd Gadolinium 157.3 MRI contrast;Tb Terbium 158.9 green phosphors;Dy Dysprosium 162.5 motor magnets;Ho Holmium 164.9 medical lasers;Er Erbium 167.3 optical fibres;Tm Thulium 168.9 portable X-rays;Yb Ytterbium 173.0 lasers;Lu Lutetium 175.0 PET scans;Hf Hafnium 178.5 reactor control rods;Ta Tantalum 180.9 phone capacitors;W Tungsten 183.8 bulb filaments;Re Rhenium 186.2 jet engines;Os Osmium 190.2 very hard alloys;Ir Iridium 192.2 spark plugs;Pt Platinum 195.1 jewellery and catalysts;Au Gold 197.0 jewellery and electronics;Hg Mercury 200.6 old thermometers (toxic);Tl Thallium 204.4 special electronics (toxic);Pb Lead 207.2 car batteries (toxic);Bi Bismuth 209.0 stomach medicines;Po Polonium 209 radioactive, anti-static tools;At Astatine 210 cancer research;Rn Radon 222 radioactive gas;Fr Francium 223 research only;Ra Radium 226 old glowing paint;Ac Actinium 227 cancer research;Th Thorium 232.0 possible nuclear fuel;Pa Protactinium 231.0 research;U Uranium 238.0 nuclear power;Np Neptunium 237 research;Pu Plutonium 244 nuclear fuel;Am Americium 243 smoke detectors;Cm Curium 247 space probe instruments;Bk Berkelium 247 research;Cf Californium 251 neutron source;Es Einsteinium 252 research;Fm Fermium 257 research;Md Mendelevium 258 research;No Nobelium 259 research;Lr Lawrencium 266 research;Rf Rutherfordium 267 research;Db Dubnium 268 research;Sg Seaborgium 269 research;Bh Bohrium 270 research;Hs Hassium 269 research;Mt Meitnerium 278 research;Ds Darmstadtium 281 research;Rg Roentgenium 282 research;Cn Copernicium 285 research;Nh Nihonium 286 research;Fl Flerovium 289 research;Mc Moscovium 290 research;Lv Livermorium 293 research;Ts Tennessine 294 research;Og Oganesson 294 research`.split(";");
+function place(z){
+if(z==1)return[1,1];if(z==2)return[1,18];
+if(z<=18){const p=z<=10?2:3,k=z-(p==2?2:10);return[p,k<=2?k:k+10]}
+if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];
+if(z<=56)return[6,z-54];if(z<=71)return[8,z-54];if(z<=86)return[6,z-68];
+if(z<=88)return[7,z-86];if(z<=103)return[9,z-86];return[7,z-100];
+}
+function kind(z,g){
+const has=a=>a.includes(z);
+if(has([2,10,18,36,54,86,118]))return["Noble gas","#7b2cbf"];
+if(has([3,11,19,37,55,87]))return["Alkali metal","#c1121f"];
+if(has([4,12,20,38,56,88]))return["Alkaline earth metal","#c75d00"];
+if(has([9,17,35,53,85,117]))return["Halogen","#00798c"];
+if(has([5,14,32,33,51,52]))return["Metalloid","#6a7f10"];
+if(has([1,6,7,8,15,16,34]))return["Non-metal","#2a7d3b"];
+if(z>=57&&z<=71)return["Lanthanide","#a23b72"];
+if(z>=89&&z<=103)return["Actinide","#8d5524"];
+return g>=3&&g<=12?["Transition metal","#1d4ed8"]:["Post-transition metal","#52606d"];
+}
+function page(id,html){const d=document.createElement("div");d.id=id;d.hidden=true;d.innerHTML=html;$("area").insertBefore(d,sub);return d}
+const inst=page("inst",'<button class="nav" id="ib"></button>'),pt=page("pt",'<button class="nav" id="pb"></button><div id="info" aria-live="polite" style="position:sticky;top:0;z-index:1;max-height:40vh;overflow:auto;background:var(--card);padding:8px;border:2px solid #3a86ff;border-radius:12px;margin-bottom:10px;white-space:pre-line">Tap an element</div><div style="overflow-x:auto"><div id="grid" style="display:grid;grid-template-columns:repeat(18,46px);gap:3px;width:max-content"></div></div>');
+inst.appendChild(menu);
+E.forEach((s,i)=>{
+const [sym,name,mass,...use]=s.split(" "),z=i+1,[p,g]=place(z),[cat,col]=kind(z,g),grp=[5,14,32,33,51,52].includes(z)?2:[1,2,6,7,8,9,10,15,16,17,18,34,35,36,53,54,85,86,117,118].includes(z)?1:0,b=document.createElement("button");b.dataset.g=grp;b.dataset.c=cat;b.dataset.s=state(z);
+b.innerHTML="<small>"+z+"</small><br><b>"+sym+"</b>";b.setAttribute("aria-label",name);
+b.style.cssText="grid-row:"+p+";grid-column:"+g+";height:48px;border:0;border-radius:6px;padding:0;color:#fff;background:"+col;
+b.onclick=()=>{mark("c",cat);$("info").textContent=sym+" – "+name+"\nAtomic number: "+z+"  |  Atomic mass: "+mass+"\nType: "+cat+"\nPeriod: "+(p>7?p-2:p)+(p>7?"":"  |  Group: "+g)+"\nKnown for: "+use.join(" ")+extra(z)};
+$("grid").appendChild(b);
+});
+function mark(f,v){
+[...$("grid").children].forEach(c=>{const hit=c.dataset[f]==v;c.style.opacity=hit?1:.2;c.style.outline=hit?"2px solid #ffd700":"none"});
+}
+const key=document.createElement("div");key.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px";
+[["All metals","#444"],["All non-metals","#444"]].forEach(([t,c],i)=>{
+const k=document.createElement("button");k.textContent=t;k.style.cssText="padding:8px 14px;border:0;border-radius:20px;color:#fff;font-weight:700;background:"+c;k.onclick=()=>mark("g",i);key.appendChild(k);
+});
+[["Alkali metal","#c1121f"],["Alkaline earth metal","#c75d00"],["Transition metal","#1d4ed8"],["Post-transition metal","#52606d"],["Metalloid","#6a7f10"],["Non-metal","#2a7d3b"],["Halogen","#00798c"],["Noble gas","#7b2cbf"],["Lanthanide","#a23b72"],["Actinide","#8d5524"]].forEach(([t,c])=>{
+const k=document.createElement("button");k.textContent=t;k.style.cssText="padding:8px 12px;border:0;border-radius:20px;color:#fff;font-weight:700;background:"+c;k.onclick=()=>mark("c",t);key.appendChild(k);
+});
+const all=document.createElement("button");all.textContent="Show all";all.style.cssText="padding:8px 14px;border-radius:20px;border:2px solid #3a86ff;background:var(--card);color:var(--fg)";
+all.onclick=()=>[...$("grid").children].forEach(c=>{c.style.opacity=1;c.style.outline="none"});key.appendChild(all);
+$("info").before(key);
+const EN="2.20 - .98 1.57 2.04 2.55 3.04 3.44 3.98 - .93 1.31 1.61 1.90 2.19 2.58 3.16 - .82 1.00 1.36 1.54 1.63 1.66 1.55 1.83 1.88 1.91 1.90 1.65 1.81 2.01 2.18 2.55 2.96 3.00 .82 .95 1.22 1.33 1.6 2.16 1.9 2.2 2.28 2.20 1.93 1.69 1.78 1.96 2.05 2.1 2.66 2.6 .79 .89 1.10 1.12 1.13 1.14 - 1.17 - 1.20 - 1.22 1.23 1.24 1.25 - 1.27 1.3 1.5 2.36 1.9 2.2 2.20 2.28 2.54 2.00 1.62 2.33 2.02 2.0 2.2 - - 0.9 1.1 1.3 1.5 1.38 1.36 1.28".split(" ");
+const RD="31 28 128 96 84 76 71 66 57 58 166 141 121 111 107 105 102 106 203 176 170 160 153 139 139 132 126 124 132 122 122 120 119 120 120 116 220 195 190 175 164 154 147 146 142 139 145 144 142 139 139 138 139 140 244 215 207 204 203 201 199 198 198 196 194 192 192 189 190 187 187 175 170 162 151 144 141 136 136 132 145 146 148 140 150 150 260 221 215 206 200 196 190 187 180 169".split(" ");
+const EA="73 0 60 0 27 122 0 141 328 0 53 0 42 134 72 200 349 0 48 2 18 8 51 65 0 15 64 112 119 0 29 119 78 195 325 0 47 5 30 42 89 72 53 101 110 54 126 0 37 107 101 190 295 0 46 14 54 - - - - - - - - - - - - - - 17 31 79 6 104 151 205 223 0 31 34 91 183 233".split(" ");
+const DS="1766 Cavendish;1868 Janssen and Lockyer;1817 Arfwedson;1798 Vauquelin;1808 Davy, Gay-Lussac, Thénard;Ancient times;1772 D. Rutherford;1774 Priestley and Scheele;1886 Moissan;1898 Ramsay and Travers;1807 Davy;1755 Black;1825 Ørsted;1824 Berzelius;1669 Brand;Ancient times;1774 Scheele;1894 Rayleigh and Ramsay;1807 Davy;1808 Davy;1879 Nilson;1791 Gregor;1801 del Río;1797 Vauquelin;1774 Gahn;Ancient times;1735 Brandt;1751 Cronstedt;Ancient times;1746 Marggraf;1875 Lecoq de Boisbaudran;1886 Winkler;c. 1250 Albertus Magnus;1817 Berzelius;1826 Balard;1898 Ramsay and Travers;1861 Bunsen and Kirchhoff;1790 Crawford;1794 Gadolin;1789 Klaproth;1801 Hatchett;1781 Hjelm;1937 Perrier and Segrè;1844 Claus;1804 Wollaston;1803 Wollaston;Ancient times;1817 Stromeyer;1863 Reich and Richter;Ancient times;Ancient times;1782 Müller;1811 Courtois;1898 Ramsay and Travers;1860 Bunsen and Kirchhoff;1808 Davy;1839 Mosander;1803 Berzelius and Hisinger;1885 Auer von Welsbach;1885 Auer von Welsbach;1945 Marinsky, Glendenin, Coryell;1879 Lecoq de Boisbaudran;1901 Demarçay;1880 Marignac;1843 Mosander;1886 Lecoq de Boisbaudran;1878 Soret and Delafontaine;1843 Mosander;1879 Cleve;1878 Marignac;1907 Urbain;1923 Coster and Hevesy;1802 Ekeberg;1783 Elhuyar brothers;1925 Noddack, Tacke, Berg;1803 Tennant;1803 Tennant;1748 Ulloa;Ancient times;Ancient times;1861 Crookes;Ancient times;Known by about 1500;1898 Marie and Pierre Curie;1940 Corson, MacKenzie, Segrè;1900 Dorn;1939 Perey;1898 Marie and Pierre Curie;1899 Debierne;1829 Berzelius;1913 Fajans and Göhring;1789 Klaproth;1940 McMillan and Abelson;1940 Seaborg team;1944 Seaborg team;1944 Seaborg team;1949 Berkeley lab;1950 Berkeley lab;1952 Ghiorso team;1952 Ghiorso team;1955 Berkeley lab;1966 Dubna lab;1961 Berkeley lab;1969 Dubna and Berkeley;1970 Dubna and Berkeley;1974 Berkeley lab;1981 GSI Germany;1984 GSI Germany;1982 GSI Germany;1994 GSI Germany;1994 GSI Germany;1996 GSI Germany;2004 RIKEN Japan;1999 Dubna lab;2003 Dubna and Livermore;2000 Dubna lab;2010 Dubna and US labs;2002 Dubna and Livermore".split(";");
+function state(z){return z>=100?"Unknown":[1,2,7,8,9,10,17,18,36,54,86].includes(z)?"Gas":z==35||z==80?"Liquid":"Solid"}
+function extra(z){
+const i=z-1,v=(a,u)=>a[i]&&a[i]!="-"?a[i]+u:"not available";
+return"\nState at room temperature: "+state(z)+"\nDiscovery: "+DS[i]+"\nElectronegativity (Pauling): "+v(EN,"")+"\nElectron affinity: "+(EA[i]==="0"?"does not readily gain an electron":v(EA," kJ/mol"))+"\nAtomic size (covalent radius): "+v(RD," pm");
+}
+["Solid","Liquid","Gas"].forEach(t=>{
+const k=document.createElement("button");k.textContent=t;k.style.cssText="padding:8px 14px;border-radius:20px;border:2px solid #3a86ff;background:var(--card);color:var(--fg);font-weight:700";k.onclick=()=>mark("s",t);key.appendChild(k);
+});
+const trend=document.createElement("p");trend.style.cssText="white-space:pre-line;text-align:left;margin:0 0 10px";
+trend.textContent="General trends\n➡ Left to right: size decreases, electronegativity increases, electron affinity mostly increases.\n⬇ Top to bottom: size increases, electronegativity and electron affinity mostly decrease.";
+$("info").before(trend);
+const b1=document.createElement("button"),b2=document.createElement("button");b1.id="b1";b2.id="b2";
+$("panel").insertBefore(b1,$("go"));$("panel").insertBefore(b2,$("go"));
+b1.onclick=()=>inst.hidden=false;b2.onclick=()=>pt.hidden=false;
+$("ib").onclick=()=>inst.hidden=true;$("pb").onclick=()=>pt.hidden=true;
+const CP=`Water|H2O||6|Universal solvent. Boils at 100 °C and freezes at 0 °C.
+Common salt (sodium chloride)|NaCl||6|Used in food and as a preservative. Obtained from sea water.
+Carbon dioxide|CO2|dry ice|6|Plants use it in photosynthesis. Used in fire extinguishers.
+Sugar (sucrose)|C12H22O11||6|Sweetener made from sugarcane and sugar beet.
+Glucose|C6H12O6||7|Cells use it for energy. Made by plants in photosynthesis.
+Hydrochloric acid|HCl||7|Strong acid. Also present in our stomach to help digestion.
+Sulphuric acid|H2SO4|king of chemicals|7|Used in fertilisers and car batteries. Very corrosive.
+Nitric acid|HNO3||7|Used to make fertilisers and explosives.
+Acetic acid (ethanoic acid)|CH3COOH|vinegar|7|Vinegar is a 5–8% solution of it.
+Sodium hydroxide|NaOH|caustic soda|7|Strong base used in soap and paper making.
+Calcium hydroxide|Ca(OH)2|slaked lime|7|Used in whitewash. Lime water turns milky with CO2.
+Ammonium hydroxide|NH4OH||7|Weak base used in window cleaners.
+Magnesium hydroxide|Mg(OH)2|milk of magnesia|7|Antacid that relieves acidity.
+Magnesium oxide|MgO||7|White ash formed when magnesium burns.
+Copper sulphate|CuSO4.5H2O|blue vitriol|7|Blue crystals used as a fungicide.
+Iron oxide|Fe2O3|rust|8|Reddish brown. Forms when iron meets air and moisture.
+Calcium carbonate|CaCO3|limestone marble chalk|8|Used in cement making. Found in shells.
+Sulphur dioxide|SO2||8|Air pollutant that causes acid rain.
+Methane|CH4|natural gas CNG|8|Simplest hydrocarbon and a clean fuel.
+Nitrogen dioxide|NO2||8|Brown polluting gas from vehicles.
+Carbon monoxide|CO||8|Poisonous gas from incomplete burning.
+Ammonia|NH3||9|Sharp-smelling gas used to make urea.
+Calcium oxide|CaO|quicklime|10|Reacts with water and gives out heat.
+Sodium hydrogen carbonate|NaHCO3|baking soda|10|Used in baking, antacids and fire extinguishers.
+Sodium carbonate|Na2CO3.10H2O|washing soda|10|Used for cleaning and softening hard water.
+Calcium oxychloride|CaOCl2|bleaching powder|10|Used for bleaching and disinfecting water.
+Calcium sulphate hemihydrate|CaSO4.1/2H2O|plaster of Paris|10|Sets hard with water. Used for fractures and statues.
+Gypsum|CaSO4.2H2O||10|Added to cement to slow setting.
+Ethanol|C2H5OH|alcohol|10|Used in sanitisers, medicines and as fuel.
+Ethene|C2H4|ethylene|10|Used to make polythene and ripen fruit.
+Ethyne|C2H2|acetylene|10|Used in welding flames.
+Propane|C3H8|LPG|10|A part of LPG.
+Butane|C4H10|LPG|10|Main part of cooking gas cylinders.
+Silver chloride|AgCl||10|Turns grey in sunlight.
+Lead nitrate|Pb(NO3)2||10|Gives brown NO2 fumes on heating. Toxic.
+Zinc sulphate|ZnSO4|white vitriol|10|Used in fertilisers and medicines.
+Ferrous sulphate|FeSO4.7H2O|green vitriol|10|Used to treat iron deficiency.
+Hydrogen peroxide|H2O2||11|Antiseptic and bleaching agent.
+Benzene|C6H6||11|Aromatic ring compound. Causes cancer.
+Silicon dioxide|SiO2|sand silica quartz|11|Used to make glass.
+Potassium permanganate|KMnO4||12|Purple oxidising agent and disinfectant.
+Potassium dichromate|K2Cr2O7||12|Orange oxidising agent. Toxic.
+Phenol|C6H5OH|carbolic acid|12|Used to make plastics and antiseptics.
+Chloroform|CHCl3||12|Solvent once used as an anaesthetic.
+Formaldehyde|HCHO|methanal formalin|12|Its solution preserves biological specimens.
+Acetone|CH3COCH3|propanone|12|Solvent in nail polish remover.
+Aniline|C6H5NH2||12|Used to make dyes.
+Urea|NH2CONH2||12|Very common nitrogen fertiliser.
+Aspirin|C9H8O4||12|Medicine for pain and fever. Take only on medical advice.`.split("\n").map(r=>r.split("|"));
+const sf=f=>f.replace(/([A-Za-z)])(\d+)/g,(m,a,n)=>a+[...n].map(d=>"₀₁₂₃₄₅₆₇₈₉"[d]).join(""));
+const cp=page("cp",'<button class="nav" id="cb">⬅ Back</button><input id="cq" type="search" aria-label="Search compound" placeholder="🔍 Name or formula: water, H2O" style="width:100%;padding:12px;border-radius:14px;border:2px solid #3a86ff;background:var(--card);color:var(--fg);font-size:1rem;margin-bottom:10px"><div id="cl" style="text-align:left"></div>');
+function list(){
+const s=$("cq").value.trim().toLowerCase(),box=$("cl");box.textContent="";
+CP.filter(([n,f,alt])=>(n+" "+f+" "+sf(f)+" "+alt).toLowerCase().includes(s)).forEach(([n,f,alt,c,info])=>{
+const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("p");
+d.style.cssText="border-bottom:1px solid #8886;padding:10px 0";h.style.fontWeight="700";
+h.textContent=n+" – "+sf(f);p.textContent=(alt?"Also linked with: "+alt+"\n":"")+"Level: around class "+c+"\n"+info;p.style.whiteSpace="pre-line";
+d.append(h,p);box.appendChild(d);
+});
+if(!box.children.length)box.textContent="No compound found. Try another name or formula.";
+}
+const b3=document.createElement("button");b3.id="b3";b3.textContent="3. Basic knowledge of compounds";
+$("panel").insertBefore(b3,$("go"));
+b3.onclick=()=>{cp.hidden=false;list()};$("cq").oninput=list;$("cb").onclick=()=>cp.hidden=true;
+$("panel").insertBefore($("go"),$("b2"));$("go").style.marginBottom="14px";
+$("stats").insertAdjacentHTML("beforeend",'<span id="lv"></span>');
+var Q=[0],diff=0;
+function I(k){return Q[k%Q.length]}
+function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+Object.assign(COL,{Ca:"#6c757d",S:"#b08900",K:"#8338ec",Mg:"#1b7f5b",Fe:"#a0522d"});
+const POOL=[[0,1,2,3],[4,5],[6,7]];
+[`Hydrochloric acid|HCl|H1 Cl1|Helps digestion in our stomach.;Carbon monoxide|CO|C1 O1|A poisonous gas.;Magnesium oxide|MgO|Mg1 O1|Forms when magnesium burns.;Quicklime|CaO|Ca1 O1|Gives out heat with water.;Nitrogen dioxide|NO₂|N1 O2|A brown polluting gas.;Sulphur dioxide|SO₂|S1 O2|Causes acid rain.;Sodium hydroxide|NaOH|Na1 O1 H1|Used to make soap.;Potassium chloride|KCl|K1 Cl1|Used in fertilisers.;Hydrogen sulphide|H₂S|H2 S1|Smells like rotten eggs.;Iron sulphide|FeS|Fe1 S1|Made by heating iron with sulphur.`,
+`Hydrogen peroxide|H₂O₂|H2 O2|An antiseptic.;Sulphur trioxide|SO₃|S1 O3|Used to make sulphuric acid.;Calcium chloride|CaCl₂|Ca1 Cl2|Absorbs moisture.;Magnesium chloride|MgCl₂|Mg1 Cl2|Found in sea water.;Sodium nitrate|NaNO₃|Na1 N1 O3|A fertiliser.;Limestone|CaCO₃|Ca1 C1 O3|Used in cement.;Nitric acid|HNO₃|H1 N1 O3|A strong acid.;Potassium nitrate|KNO₃|K1 N1 O3|Used in fertilisers.;Ethyne|C₂H₂|C2 H2|Used in welding.;Formaldehyde|HCHO|H2 C1 O1|Preserves specimens.`,
+`Sulphuric acid|H₂SO₄|H2 S1 O4|Used in car batteries.;Soda ash|Na₂CO₃|Na2 C1 O3|Softens hard water.;Slaked lime|Ca(OH)₂|Ca1 O2 H2|Used in whitewash.;Ethanol|C₂H₅OH|C2 H6 O1|Used in sanitisers.;Ethene|C₂H₄|C2 H4|Ripens fruit.;Propane|C₃H₈|C3 H8|A part of LPG.;Acetic acid|CH₃COOH|C2 H4 O2|Found in vinegar.;Ammonium chloride|NH₄Cl|N1 H4 Cl1|Used in dry cells.;Rust (iron oxide)|Fe₂O₃|Fe2 O3|Iron reacts with air and water.;Benzene|C₆H₆|C6 H6|A ring shaped molecule.`].forEach((g,d)=>g.split(";").forEach(r=>{
+const [n,f,at,fact]=r.split("|"),need={};
+at.split(" ").forEach(x=>{const m=x.match(/([A-Za-z]+)(\d+)/);need[m[1]]=+m[2]});
+POOL[d].push(M.length);M.push([n,f,need,fact]);
+L.forEach((l,i)=>{l.n=l.n.concat(n);l.f=l.f.concat(i<2?fact:f)});
+}));
+const start=document.createElement("div");start.id="start";start.style.margin="6px 0 16px";
+start.innerHTML='<select id="df" aria-label="Level" style="padding:12px;border-radius:14px;margin-right:8px;background:var(--card);color:var(--fg);font-size:1rem"><option value="0">🟢 Easy</option><option value="1">🟡 Medium</option><option value="2">🔴 Hard</option></select>';
+inst.appendChild(start);start.appendChild($("go"));$("go").style.marginBottom="0";
+$("df").onchange=e=>diff=+e.target.value;
+var hinted=false;
+$("goal").style.display="inline-block";
+$("goal").insertAdjacentHTML("afterend",'<button id="hint" style="margin-left:10px;padding:6px 12px;border-radius:20px;border:2px solid #f4a300;background:var(--card);color:var(--fg);font-weight:700;vertical-align:middle"></button>');
+function hintText(){$("hint").textContent=hinted?"💡 "+M[I(level)][1]:"💡 Hint"}
+$("hint").onclick=()=>{if(!on||paused)return;hinted=true;hintText();show()};
+hintText();
+var slow=1,S={g:0,own:[],pow:{},skin:""};
+try{Object.assign(S,JSON.parse(localStorage.getItem("mm-store")))}catch(e){}
+function keep(){try{localStorage.setItem("mm-store",JSON.stringify(S))}catch(e){}$("b4").textContent="4. 🛍 Chemistry Store (🪙 "+S.g+" gold)";document.body.dataset.skin=S.skin}
+function earn(n){S.g+=n;keep()}
+function boost(){
+slow=1;const use=k=>{if(!S.pow[k])return false;S.pow[k]--;return true};
+if(use("heart"))lives++;if(use("time"))time+=20;if(use("slow"))slow=.7;keep();hud();
+}
+const POW=[["heart","❤️ Extra heart",5],["time","⏱ 20 extra seconds",5],["slow","🐢 Slow reaction (slower bubbles)",8]];
+const SKIN=[["","⚪ Classic bubbles",0],["neon","💡 Neon glow bubbles",10],["glass","🫧 Glass bubbles",12],["crystal","💎 Crystal atoms",15],["gold","🥇 Gold ring atoms",20]];
+const ITEM=`🧪 Test tube|2|Holds small amounts for reactions.;⚗️ Beaker|3|Used for mixing and heating liquids.;🏺 Conical flask|3|Its shape stops spills while swirling.;📏 Measuring cylinder|4|Measures the volume of liquids.;🔥 Bunsen burner|5|Gives a controllable gas flame.;🥽 Safety goggles|3|Protect your eyes in the lab.;🥼 Lab coat|4|Protects skin and clothes.;🧤 Gloves|2|Keep chemicals off your hands.;💧 Dropper|2|Adds liquid drop by drop.;🧭 Burette|6|Used in titration.;🧴 Pipette|5|Transfers a fixed volume.;⚖️ Balance|8|Measures mass.;🌡 Thermometer|4|Measures temperature.;🔬 Microscope|12|Shows tiny crystals.;🧭 pH meter|10|Tells how acidic a solution is.;🌀 Centrifuge|14|Separates by spinning fast.;📜 Litmus paper|2|Acid turns blue litmus red.;🫹 Filter funnel|3|Separates solids from liquids.;🧲 Magnet|3|Separates iron from sulphur.;👩‍🔬 Marie Curie card|15|Discovered polonium and radium with Pierre Curie.;👨‍🔬 Mendeleev card|15|Made an early periodic table in 1869.;🧑‍🔬 Dalton card|12|Gave an atomic theory.;👨‍🏫 Lavoisier card|12|Called the father of modern chemistry.;👩‍🏫 Rosalind Franklin card|12|Her X-ray images helped reveal DNA.;💎 Diamond|25|A very hard form of carbon.;✏️ Graphite|6|A soft form of carbon in pencils.;🥈 Silver bar|18|Silver is a great conductor.;🪐 Helium balloon|7|Helium is lighter than air.;🏆 Master Chemist trophy|50|For the best gold collectors.`.split(";").map(r=>r.split("|"));
+const sp=page("sp",'<button class="nav" id="sb">⬅ Back</button><div id="shop"></div>');
+function shop(){
+const box=$("shop");box.textContent="";
+const head=t=>{const h=document.createElement("h3");h.textContent=t;box.appendChild(h)};
+const row=(name,label,fn,note)=>{const d=document.createElement("div"),s=document.createElement("span"),b=document.createElement("button");
+d.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #8886;text-align:left";
+s.textContent=note?name+" – "+note:name;b.textContent=label;b.style.cssText="white-space:nowrap;padding:8px 14px;border-radius:20px;border:2px solid #b8860b;background:#ffd700;color:#4a3500;font-weight:700";b.onclick=fn;d.append(s,b);box.appendChild(d)};
+const pay=(cost,done)=>{if(S.g<cost){pop("🪙 Not enough gold. Complete more compounds!");return}S.g-=cost;done();keep();shop()};
+head("🪙 Your gold: "+S.g);
+head("Power-ups (used in your next game)");
+POW.forEach(([k,n,c])=>row(n+" (have "+(S.pow[k]||0)+")","🪙 "+c,()=>pay(c,()=>S.pow[k]=(S.pow[k]||0)+1)));
+head("Atom styles");
+SKIN.forEach(([k,n,c])=>{const has=!c||S.own.includes(k);row(n,S.skin===k?"✔ In use":has?"Use":"🪙 "+c,()=>{if(has){S.skin=k;keep();shop()}else pay(c,()=>{S.own.push(k);S.skin=k})})});
+S.count=S.count||{};
+const have=n=>S.count[n]||(S.own.includes(n)?1:0);
+const view=(n,fact)=>{
+const p=$("pop"),[pic,...name]=n.split(" ");clearTimeout(popT);p.textContent="";
+const big=document.createElement("div"),t=document.createElement("div");big.textContent=pic;big.style.fontSize="6rem";
+t.style.whiteSpace="pre-line";t.textContent=name.join(" ")+"\nYou have: "+have(n)+"\n\n"+fact+"\n\n(Tap to close)";
+p.append(big,t);p.hidden=false;
+};
+head("My lab collection ("+ITEM.filter(i=>have(i[0])).length+"/"+ITEM.length+" types) – tap a name to see it");
+ITEM.forEach(([n,c,fact])=>{
+row(n+"  ×"+have(n),"Buy 🪙 "+c,()=>pay(+c,()=>{S.count[n]=have(n)+1;if(!S.own.includes(n))S.own.push(n);view(n,fact)}));
+const s=box.lastChild.firstChild;s.style.cssText="flex:1;cursor:pointer;font-weight:700";s.onclick=()=>view(n,fact);
+});
+}
+const b4=document.createElement("button");b4.id="b4";$("panel").appendChild(b4);
+b4.onclick=()=>{sp.hidden=false;shop()};$("sb").onclick=()=>sp.hidden=true;keep();
+const home=document.createElement("button");home.id="home";home.className="nav";home.textContent="🏠";home.setAttribute("aria-label","Home");
+$("panel").appendChild(home);home.onclick=()=>{ended=false;panel()};
+const NC=[["Class 9 (Exploration)",["Pure substances, mixtures, solutions and suspensions.","Ways to separate mixtures, such as filtration and distillation.","Atom models and the particles inside an atom.","Atomic number, mass number and electron arrangement.","Atoms, molecules, bonding and chemical formulae."]],
+["Class 10",["Writing and balancing chemical equations.","Types of reactions, including oxidation and reduction.","Acids, bases, salts and the pH scale.","Properties of metals and non-metals, and the reactivity series.","Carbon compounds: covalent bonds, homologous series, soaps."]],
+["Class 11",["Mole concept and stoichiometry.","Structure of the atom and quantum numbers.","Periodic trends and chemical bonding.","Thermodynamics, equilibrium and redox reactions.","Basics of organic chemistry and hydrocarbons."]],
+["Class 12",["Solutions and colligative properties.","Electrochemistry and chemical kinetics.","d- and f-block elements and coordination compounds.","Organic families: haloalkanes, alcohols, aldehydes, acids, amines.","Biomolecules: carbohydrates, proteins and nucleic acids."]]];
+const np=page("np",'<button class="nav" id="nb">⬅ Back</button><div id="nl" style="text-align:left"></div>');
+NC.forEach(([c,pts])=>{
+const d=document.createElement("details"),s=document.createElement("summary"),o=document.createElement("ol");
+s.textContent=c;s.style.cssText="padding:14px;font-weight:800;font-size:1.15rem";
+pts.forEach(t=>{const l=document.createElement("li");l.textContent=t;l.style.marginBottom="8px";o.appendChild(l)});
+d.append(s,o);$("nl").appendChild(d);
+});
+$("nl").insertAdjacentHTML("beforeend",'<p>Official NCERT books: <a href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener" style="color:#3a86ff">ncert.nic.in/textbook.php</a></p>');
+const b5=document.createElement("button");b5.id="b5";b5.textContent="5. 📚 NCERT Chemistry (Class 9–12)";
+$("panel").insertBefore(b5,$("home"));b5.onclick=()=>np.hidden=false;$("nb").onclick=()=>np.hidden=true;
+panel();
+$("go").onclick=()=>{
+Q=mix(POOL[diff]);inst.hidden=true;ended=false;paused=false;document.body.classList.add("play");ui();$("wins").textContent="";tone([523,784]);setTimeout(boost,0);
+score=0;lives=3;time=45;level=0;spawn=0;on=true;$("panel").hidden=true;goal();hud();
+last=performance.now();requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
