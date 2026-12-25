@@ -1,4 +1,7 @@
-<!doctype html>
+
+
+
+ <!doctype html>
 <html lang="hi-Latn">
 <head>
 <meta charset="utf-8">
@@ -52,6 +55,7 @@ body.over #panel>:not(#title):not(#start):not(#home),body.over #df,body.over hea
 body.over #title{font-size:2.2rem;margin:25vh 0 24px}
 #np{position:absolute;inset:0;overflow:auto;background:var(--card);padding:16px;z-index:3}
 #b5{display:block;width:100%;max-width:360px;margin:0 auto 14px;padding:18px;border-radius:14px;border:3px solid #3a86ff;background:var(--card);color:var(--fg);font-size:1.15rem;font-weight:800}
+#qz{position:absolute;inset:0;overflow:auto;background:var(--card);padding:16px;z-index:3}
 </style>
 </head>
 <body>
@@ -113,7 +117,7 @@ const m=M[I(level)];
 if((got[a]||0)<(m[2][a]||0)){
 got[a]=(got[a]||0)+1;score+=5;show();tone([660]);
 if(Object.entries(m[2]).every(([k,n])=>got[k]===n)){
-score+=20;time+=10;level++;goal();tone([523,659,784,1047]);win();
+score+=20;time+=10;level++;goal();tone([523,659,784,1047]);win();setTimeout(done,0);
 $("have").textContent="✅ "+L[lg].n[I(level-1)]+": "+L[lg].f[I(level-1)];
 }
 }else{lives--;tone([220,165]);if(!lives)end()}
@@ -533,6 +537,34 @@ d.append(s,o);$("nl").appendChild(d);
 $("nl").insertAdjacentHTML("beforeend",'<p>Official NCERT books: <a href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener" style="color:#3a86ff">ncert.nic.in/textbook.php</a></p>');
 const b5=document.createElement("button");b5.id="b5";b5.textContent="5. 📚 NCERT Chemistry (Class 9–12)";
 $("panel").insertBefore(b5,$("home"));b5.onclick=()=>np.hidden=false;$("nb").onclick=()=>np.hidden=true;
+const nx=document.createElement("div");nx.hidden=true;
+nx.innerHTML='<div style="position:fixed;inset:0;z-index:15;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:var(--card);padding:24px;border-radius:20px;max-width:340px"><p id="nt" style="white-space:pre-line;font-weight:700;font-size:1.3rem"></p><button id="nxt" class="nav" style="font-size:1.2rem">Next ➡</button></div></div>';
+document.body.appendChild(nx);
+function done(){
+if(!on)return;paused=true;const k=I(level-1);
+atoms.forEach(o=>o.el.remove());atoms=[];
+$("nt").textContent="✅ "+L[lg].n[k]+"\n"+M[k][1]+(L[lg].f[k]!==M[k][1]?"\n\n"+L[lg].f[k]:"");nx.hidden=false;
+}
+$("nxt").onclick=()=>{nx.hidden=true;paused=false};
+const qz=page("qz",'<button class="nav" id="qb">⬅ Back</button><p id="qs"></p><h2 id="qq"></h2><div id="qo" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:360px;margin:0 auto"></div><p id="qr" aria-live="polite" style="font-weight:700;min-height:1.5em"></p><button class="nav" id="qn">Next ➡</button>');
+let deck=[],qi=0,right=0;
+function ask1(){
+if(qi>=deck.length){const [a,z]=LV[qlv];if(deck.length)pop("🎉 Level complete! Score: "+right+"/"+deck.length);deck=mix(Array.from({length:z-a+1},(_,i)=>a-1+i));qi=0;right=0}
+const [sym,name]=E[deck[qi]].split(" "),opts=[sym];
+while(opts.length<4){const s=E[Math.random()*E.length|0].split(" ")[0];if(!opts.includes(s))opts.push(s)}
+$("qs").textContent="Question "+(qi+1)+"/"+deck.length+"  |  ✅ "+right;$("qq").textContent="What is the symbol of "+name+"?";
+$("qr").textContent="";$("qn").hidden=true;$("qo").textContent="";
+mix(opts).forEach(o=>{const b=document.createElement("button");b.textContent=o;b.style.cssText="padding:18px;font-size:1.4rem;font-weight:800;border-radius:14px;border:3px solid #3a86ff;background:var(--card);color:var(--fg)";
+b.onclick=()=>{if(!$("qn").hidden)return;const ok=o===sym;if(ok)right++;b.style.background=ok?"#2a9d4b":"#e63946";b.style.color="#fff";tone(ok?[660,880]:[220,165]);
+$("qr").textContent=ok?"Correct!":"Answer: "+sym;$("qs").textContent="Question "+(qi+1)+"/"+deck.length+"  |  ✅ "+right;$("qn").hidden=false};
+$("qo").appendChild(b)});
+}
+const LV=[[1,20],[21,50],[51,80],[81,118]];let qlv=0;
+const qsel=document.createElement("select");qsel.setAttribute("aria-label","Quiz level");qsel.style.cssText="display:block;margin:10px auto;padding:12px;border-radius:14px;background:var(--card);color:var(--fg);font-size:1rem";
+LV.forEach(([a,z],i)=>qsel.add(new Option("Level "+(i+1)+": elements "+a+"–"+z,i)));
+$("qs").before(qsel);qsel.onchange=()=>{qlv=+qsel.value;deck=[];qi=0;ask1()};
+const qbtn=document.createElement("button");qbtn.className="nav";qbtn.style.marginLeft="8px";qbtn.textContent="🎮 Symbol quiz";
+$("pb").after(qbtn);qbtn.onclick=()=>{qz.hidden=false;ask1()};$("qn").onclick=()=>{qi++;ask1()};$("qb").onclick=()=>qz.hidden=true;
 panel();
 $("go").onclick=()=>{
 Q=mix(POOL[diff]);inst.hidden=true;ended=false;paused=false;document.body.classList.add("play");ui();$("wins").textContent="";tone([523,784]);setTimeout(boost,0);
